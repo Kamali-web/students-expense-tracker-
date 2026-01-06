@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Expense Tracker Dashboard</title>
+
+  <!-- Firebase v8 -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" href="favicon-32x32.png">
+
+
+  <style>
+    .chart-section {
+      margin-top: 40px;
+      padding: 30px;
+      background: #020617;
+      border-radius: 10px;
+    }
+
+    canvas {
+      width: 100% !important;
+      height: 360px !important;
+    }
+  </style>
+</head>
+
+<body>
+
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <img src="Untitled design.png">
+    </div>
+    <h2>💸 Tracker</h2>
+    <a href="#personal">Personal</a>
+    <a href="#groups">Groups</a>
+    <a href="#charts">Charts</a>
+    <a href="history.html">📜 History</a>
+    <button id="logout">Logout</button>
+  </div>
+
+  <div class="dashboard-container">
+
+    <h1>💸 Expense Tracker Dashboard</h1>
+
+    <!-- PERSONAL INCOME -->
+    <div class="card">
+      <h2>Personal Income</h2>
+      <input type="number" id="totalIncome" placeholder="Total Income">
+      <input type="number" id="savings" placeholder="Fixed Savings">
+      <p id="remainingIncome">Remaining: ₹0</p>
+    </div>
+
+    <!-- ✅ SINGLE BUDGET SECTION -->
+    <div class="budget-container">
+      <h3>Set Your Monthly Budget</h3>
+      <input type="number" id="budgetInput" placeholder="Enter Budget">
+      <button onclick="saveBudget()">Save Budget</button>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="summary-container">
+      <div class="summary-card">
+        <h4>Spending Status</h4>
+        <p id="statusText" class="balanced">Balanced</p>
+      </div>
+
+      <div class="summary-card">
+        <h4>Alert</h4>
+        <p id="alertText">All good 👍</p>
+      </div>
+    </div>
+
+    <!-- ADD PERSONAL EXPENSE -->
+    <div class="card">
+      <h2>Add Personal Expense</h2>
+      <input type="text" id="expenseTitle" placeholder="Expense Title">
+      <input type="number" id="expenseAmount" placeholder="Amount">
+      <input type="date" id="expenseDate">
+      <button id="addExpenseBtn">Add Expense</button>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Amount</th>
+            <th>Date</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="expenseTable"></tbody>
+      </table>
+    </div>
+
+    <!-- PERSONAL CHART -->
+    <div class="chart-section">
+      <h3>Personal Monthly Expenses</h3>
+      <input type="month" id="personalMonth">
+      <button id="personalMonthBtn">View Month</button>
+      <canvas id="personalChart"></canvas>
+    </div>
+
+    <!-- GROUP SECTION -->
+    <div class="card" id="groups">
+      <h2>Create Group</h2>
+      <input type="text" id="groupName" placeholder="Group Name">
+      <input type="number" id="groupBudget" placeholder="Group Budget">
+      <button id="createGroupBtn">Create Group</button>
+
+      <h3>Group Expenses</h3>
+      <select id="selectGroup"></select>
+      <input type="text" id="groupExpenseTitle" placeholder="Title">
+      <input type="number" id="groupExpenseAmount" placeholder="Amount">
+      <input type="date" id="groupExpenseDate">
+      <button id="addGroupExpenseBtn">Add Group Expense</button>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Amount</th>
+            <th>By</th>
+            <th>Date</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="groupExpenseTable"></tbody>
+      </table>
+
+      <div class="chart-section">
+        <h3>Group Monthly Expenses</h3>
+        <input type="month" id="groupMonth">
+        <button id="groupMonthBtn">View Month</button>
+        <canvas id="groupChart"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    
+    firebase.initializeApp({
+      apiKey: "AIzaSyAV7DKmHc4bBTkV-BAFfDJPvzrz4YNtHRM",
+      authDomain: "expense-tracker-final-c2c6e.firebaseapp.com",
+      projectId: "expense-tracker-final-c2c6e",
+      databaseURL: "https://expense-tracker-final-c2c6e-default-rtdb.firebaseio.com"
+    });
+
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    const rtdb = firebase.database();
+    
+
+
+
+    const logoutBtn = document.getElementById("logout");
+    logoutBtn.onclick = () => auth.signOut();
+
+    let remaining = 0;
+    let personalChart, groupChart;
+    
+    auth.onAuthStateChanged(user => {
+      if (!user) window.location.href = "login.html";
+      else {
+        loadExpenses();
+        loadGroups();
+        recalcStatus();
+      }
+    });
+
+    
+    totalIncome.oninput = savings.oninput = () => {
+      remaining = (+totalIncome.value || 0) - (+savings.value || 0);
+      remainingIncome.innerText = `Remaining: ₹${remaining}`;
+    };
+
+    
+    addExpenseBtn.onclick = () => {
+      if (!expenseTitle.value || !expenseAmount.value || !expenseDate.value) {
+        alert("Fill all fields");
+        return;
+      }
+
+      db.collection("users")
+        .doc(auth.currentUser.uid)
+        .collection("expenses")
+        .add({
+          title: expenseTitle.value,
+          amount: Number(expenseAmount.value),
+          date: expenseDate.value
+        }).then(() => {
+          expenseTitle.value = "";
+          expenseAmount.value = "";
+          loadExpenses();
+          recalcStatus();
+        });
+    };
+
+    
+    function loadExpenses() {
+      expenseTable.innerHTML = "";
+      let labels = [], data = [];
+
+      db.collection("users")
+        .doc(auth.currentUser.uid)
+        .collection("expenses")
+        .get()
+        .then(snapshot => {
+          snapshot.forEach(doc => {
+            const e = doc.data();
+            labels.push(e.title);
+            data.push(e.amount);
+            expenseTable.innerHTML += `
+          <tr>
+            <td>${e.title}</td>
+            <td>${e.amount}</td>
+            <td>${e.date}</td>
+            <td><button onclick="deleteExpense('${doc.id}')">Delete</button></td>
+          </tr>`;
+          });
+          drawBar("personalChart", labels, data, true);
+        });
+    }
+
+    function deleteExpense(id) {
+      db.collection("users")
+        .doc(auth.currentUser.uid)
+        .collection("expenses")
+        .doc(id)
+        .delete()
+        .then(loadExpenses);
+    }
+
+    
+    function saveBudget() {
+      const val = Number(budgetInput.value);
+      if (!val) return alert("Enter valid budget");
+
+      rtdb.ref(`users/${auth.currentUser.uid}/budget`)
+        .set({ amount: val })
+        .then(() => {
+          alert("Budget saved ✅");
+          recalcStatus();
+        });
+    }
+
+    
+    function recalcStatus() {
+      let total = 0;
+      let budget = 0;
+
+      
+      rtdb.ref(`users/${auth.currentUser.uid}/budget`)
+        .once("value")
+        .then(snap => {
+          if (snap.exists()) {
+            budget = Number(snap.val().amount);
+          }
+
+          
+          return db.collection("users")
+            .doc(auth.currentUser.uid)
+            .collection("expenses")
+            .get();
+        })
+        .then(snapshot => {
+          snapshot.forEach(doc => {
+            total += Number(doc.data().amount || 0);
+          });
+
+          updateStatus(total, budget);
+        });
+    }
+
+
+    function updateStatus(spent, budget) {
+      if (!budget) {
+        statusText.innerText = "No Budget Set";
+        alertText.innerText = "Set your budget first";
+        return;
+      }
+
+      const percent = (spent / budget) * 100;
+
+      if (percent < 70) {
+        statusText.innerText = "Balanced";
+        alertText.innerText = "All good 👍";
+      } else if (percent < 90) {
+        statusText.innerText = "Caution";
+        alertText.innerText = "⚠️ Nearing budget limit";
+      } else {
+        statusText.innerText = "Overspending";
+        alertText.innerText = "🚨 Budget exceeded!";
+      }
+    }
+
+    
+    function drawBar(id, labels, data, personal) {
+      const ctx = document.getElementById(id);
+      if (personal && personalChart) personalChart.destroy();
+
+      personalChart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{ data, backgroundColor: "#22c55e" }]
+        }
+      });
+    }
+
+
+  </script>
+
+</body>
+
+</html>
