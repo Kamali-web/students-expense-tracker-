@@ -1,187 +1,189 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <title>Sign Up</title>
+  <meta charset="UTF-8">
+  <title>Sign Up</title>
 
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
-<link rel="icon" type="image/png" href="favicon-32x32.png">
+  <!-- Firebase v8 -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
 
+  <link rel="icon" type="image/png" href="favicon-32x32.png">
 
-    <style>
-        /* SAME CSS – keep UI consistent */
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'poppins', sans-serif;
-        }
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
 
-        body {
-            height: 100vh;
-            background: url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee") no-repeat center/cover;
-            /* background-size: cover; */
-            /* font-family: Poppins, sans-serif; */
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-        }
+    body {
+      height: 100vh;
+      background: url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee")
+        no-repeat center/cover;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
 
-        .logo-container {
-            display: flex;
-            justify-content: center;
-            margin-top: 40px;
-        }
+    .logo-container img {
+      width: 90px;
+      height: 90px;
+      border-radius: 20px;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      margin-bottom: 15px;
+    }
 
-        .logo-container img {
-            width: 90px;
-            height: 90px;
-            border-radius: 20px;
-            /* makes it modern */
-            background: rgba(255, 255, 255, 0.15);
-            backdrop-filter: blur(10px);
+    .main-title {
+      color: white;
+      font-size: 38px;
+      margin-bottom: 5px;
+      text-shadow: 0 4px 10px rgba(0,0,0,0.6);
+    }
 
-            padding: 12px;
+    .tagline {
+      color: #ffecec;
+      margin-bottom: 25px;
+    }
 
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
+    .glass-box {
+      width: 360px;
+      padding: 35px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(18px);
+      color: white;
+    }
 
-        /* Hover effect (looks cool in demo 😎) */
-        .logo-container img:hover {
-            transform: scale(1.08);
-            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
-        }
+    .input-box {
+      position: relative;
+      margin-bottom: 15px;
+    }
 
-        .main-title {
-            text-align: center;
-            color: white;
-            font-size: 40px;
-            letter-spacing: 2px;
-            margin-top: 20px;
-            text-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
-        }
+    .input-box input {
+      width: 100%;
+      padding: 12px 40px;
+      border-radius: 30px;
+      border: none;
+      background: rgba(255, 255, 255, 0.25);
+      color: white;
+      outline: none;
+    }
 
-        .tagline {
-            text-align: center;
-            color: #f1f1f1;
-            margin-bottom: 30px;
-            font-size: 16px;
-            opacity: 0.9;
-        }
+    .input-box span {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
 
+    button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 30px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+    }
 
+    .google-btn {
+      background: white;
+      color: black;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
 
-
-        .glass-box {
-            width: 360px;
-            padding: 40px;
-            border-radius: 18px;
-            background: rgba(84, 18, 18, 0.15);
-            backdrop-filter: blur(18px);
-            color: rgb(232, 230, 230);
-        }
-
-        .input-box {
-            position: relative;
-            margin-bottom: 15px;
-        }
-
-        .input-box input {
-            width: 98%;
-            padding: 12px 40px;
-            border-radius: 30px;
-            border: none;
-            background: rgba(255, 211, 211, 0.25);
-            color: rgb(187, 170, 170);
-        }
-
-        .input-box span {
-            position: absolute;
-            left: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-        }
-
-        button {
-            width: 100%;
-            padding: 12px;
-            border-radius: 30px;
-            border: none;
-            font-weight: 600;
-            cursor: pointer;
-        }
-    </style>
+    a {
+      color: #ff9b9b;
+      font-weight: 600;
+      text-decoration: none;
+    }
+  </style>
 </head>
 
 <body>
-    <div class="logo-container">
-        <img src="Untitled design.png" alt="Expense Tracker Logo">
+
+  <div class="logo-container">
+    <img src="logo.png" alt="Expense Tracker Logo">
+  </div>
+
+  <h1 class="main-title">STUDENT'S EXPENSE TRACKER</h1>
+  <p class="tagline">Track Smart. Spend Smarter.</p>
+
+  <div class="glass-box">
+    <h2>Create Account</h2>
+
+    <div class="input-box">
+      <span class="material-icons">email</span>
+      <input type="email" id="email" placeholder="Email">
     </div>
 
-    <h1 class="main-title">STUDENT'S EXPENSE TRACKER</h1>
-    <p class="tagline">Track Smart. Spend Smarter.</p>
-
-
-
-    <div class="glass-box">
-        <h2>Create Account</h2>
-
-        <div class="input-box">
-            <span class="material-icons">email</span>
-            <input type="email" id="email" placeholder="Email">
-        </div>
-
-        <div class="input-box">
-            <span class="material-icons">lock</span>
-            <input type="password" id="password" placeholder="Password">
-        </div>
-
-        <button onclick="signup()">Register</button>
-        <button onclick="googleLogin()" style="
-    margin-top:15px;
-    background:white;
-    color:black;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    gap:10px;
-">
-            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="20">
-            Sign in with Google
-        </button>
-
-
-        <p style="text-align:center;margin-top:15px;">
-            Already have an account?
-            <a href="login.html" style="color:rgb(253, 82, 82);font-weight:600;">Login</a>
-        </p>
+    <div class="input-box">
+      <span class="material-icons">lock</span>
+      <input type="password" id="password" placeholder="Password">
     </div>
 
-    <script>
-        firebase.initializeApp({
-            apiKey: "AIzaSyAV7DKmHc4bBTkV-BAFfDJPvzrz4YNtHRM",
-            authDomain: "expense-tracker-final-c2c6e.firebaseapp.com",
-            projectId: "expense-tracker-final-c2c6e",
-            storageBucket: "expense-tracker-final-c2c6e.appspot.com",
-            messagingSenderId: "899448658406",
-            appId: "1:899448658406:web:39d1067bb36c9f4184de27"
-        });
+    <button onclick="signup()">Register</button>
 
-        function signup() {
-            const email = document.getElementById("email").value;
-            const pass = document.getElementById("password").value;
+    <button class="google-btn" onclick="googleLogin()">
+      <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="20">
+      Sign up with Google
+    </button>
 
-            firebase.auth().createUserWithEmailAndPassword(email, pass)
-                .then(() => window.location.href = "dashboard.html")
-                .catch(err => alert(err.message));
-        }
-    </script>
+    <p style="text-align:center;margin-top:15px;">
+      Already have an account?
+      <a href="login.html">Login</a>
+    </p>
+  </div>
+
+  <script>
+    // 🔥 Firebase Config
+    const firebaseConfig = {
+      apiKey: "AIzaSyAV7DKmHc4bBTkV-BAFfDJPvzrz4YNtHRM",
+      authDomain: "expense-tracker-final-c2c6e.firebaseapp.com",
+      projectId: "expense-tracker-final-c2c6e",
+      storageBucket: "expense-tracker-final-c2c6e.appspot.com",
+      messagingSenderId: "899448658406",
+      appId: "1:899448658406:web:39d1067bb36c9f4184de27"
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+
+    const auth = firebase.auth();
+
+    // Email signup
+    function signup() {
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+
+      auth.createUserWithEmailAndPassword(email, password)
+        .then(() => {
+          alert("Signup successful 🎉");
+          window.location.href = "dashboard.html";
+        })
+        .catch(error => alert(error.message));
+    }
+
+    // Google signup
+    function googleLogin() {
+      const provider = new firebase.auth.GoogleAuthProvider();
+
+      auth.signInWithPopup(provider)
+        .then(() => window.location.href = "dashboard.html")
+        .catch(error => alert(error.message));
+    }
+  </script>
+
 </body>
-
 </html>

@@ -1,32 +1,31 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword } 
-from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+// Firebase v8 signup code
 
 const firebaseConfig = {
   apiKey: "AIzaSyAV7DKmHc4bBTkV-BAFfDJPvzrz4YNtHRM",
   authDomain: "expense-tracker-final-c2c6e.firebaseapp.com",
   projectId: "expense-tracker-final-c2c6e",
-  storageBucket: "expense-tracker-final-c2c6e.firebasestorage.app",
+  storageBucket: "expense-tracker-final-c2c6e.appspot.com",
   messagingSenderId: "899448658406",
   appId: "1:899448658406:web:39d1067bb36c9f4184de27"
 };
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+// Initialize Firebase (v8)
+firebase.initializeApp(firebaseConfig);
 
-/* THIS FUNCTION IS CALLED BY BUTTON */
-window.signup = function () {
+const auth = firebase.auth();
 
+// Called from button
+function signup() {
   const email = document.getElementById("email").value;
   const password = document.getElementById("password").value;
 
-  createUserWithEmailAndPassword(auth, email, password)
+  auth.createUserWithEmailAndPassword(email, password)
     .then(() => {
       alert("Signup successful!");
+      window.location.href = "login.html";
     })
-    .catch(error => {
-      alert(error.message);
-    });
-};
+    .catch(error => alert(error.message));
+}
+
 
 
