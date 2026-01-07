@@ -4,7 +4,8 @@ body {
   min-height: 100vh;
   font-family: 'Poppins', 'Segoe UI', Arial, sans-serif;
   color: white;
-  background: radial-gradient(ellipse at bottom, #0d1b2a 0%, #000814 100%);
+  /* background: radial-gradient(ellipse at bottom, #0d1b2a 0%, #000814 100%); */
+  background:#0f172a; color:white; font-family:Poppins, sans-serif;background:url("cosmic-timetraveler-LhDWW8PhPoE-unsplash.jpg") no-repeat center/cover;
   overflow-x: hidden;
 }
 
