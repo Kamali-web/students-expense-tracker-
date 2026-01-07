@@ -4,72 +4,14 @@
   <meta charset="UTF-8">
   <title>Expense History</title>
   <link rel="stylesheet" href="style.css">
-<link rel="icon" type="image/png" href="favicon-32x32.png">
-
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #1e1e1e;
-      color: #fff;
-      padding: 20px;
-    }
-    h1 {
-      text-align: center;
-      margin-bottom: 30px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-bottom: 20px;
-    }
-    th, td {
-      padding: 12px;
-      text-align: center;
-      border-bottom: 1px solid #444;
-    }
-    th {
-      background-color: #222;
-    }
-    td button {
-      padding: 5px 10px;
-      background-color: #ff4d4f;
-      color: white;
-      border: none;
-      cursor: pointer;
-      border-radius: 4px;
-    }
-    td button:hover {
-      background-color: #ff7875;
-    }
-    .back-container {
-      text-align: center;
-    }
-    .back-btn {
-      display: inline-block;
-      padding: 10px 20px;
-      background-color: #22c55e;
-      color: white;
-      text-decoration: none;
-      border-radius: 5px;
-      font-weight: bold;
-    }
-    .back-btn:hover {
-      background-color: #16a34a;
-    }
-  </style>
+  <link rel="icon" type="image/png" href="favicon-32x32.png">
 </head>
 <body>
-
 <h1>📜 Expense History</h1>
 
 <table>
   <thead>
-    <tr>
-      <th>Title</th>
-      <th>Amount</th>
-      <th>Date</th>
-      <th>Action</th>
-    </tr>
+    <tr><th>Title</th><th>Amount</th><th>Date</th><th>Action</th></tr>
   </thead>
   <tbody id="historyTable"></tbody>
 </table>
@@ -84,69 +26,55 @@
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
 
 <script>
-  // 🔥 Firebase Config
   firebase.initializeApp({
     apiKey: "AIzaSyAV7DKmHc4bBTkV-BAFfDJPvzrz4YNtHRM",
     authDomain: "expense-tracker-final-c2c6e.firebaseapp.com",
     projectId: "expense-tracker-final-c2c6e"
   });
-
   const auth = firebase.auth();
   const db = firebase.firestore();
   const table = document.getElementById("historyTable");
 
-  // 🔐 Auth Check
   auth.onAuthStateChanged(user => {
-    if (!user) {
-      window.location.href = "login.html";
-    } else {
-      loadHistory(user.uid);
-    }
+    if (!user) return window.location.href = "login.html";
+    loadHistory(user.uid);
   });
 
-  // 📜 Load Personal Expense History
-  function loadHistory(uid) {
-    db.collection("users")
-      .doc(uid)
-      .collection("expenses")
-      .orderBy("date", "desc") // latest first
-      .get()
-      .then(snapshot => {
-        table.innerHTML = "";
-        snapshot.forEach(doc => {
-          const e = doc.data();
-          // Format date if stored as Firestore timestamp
-          let formattedDate = e.date;
-          if (e.date && e.date.toDate) {
-            formattedDate = e.date.toDate().toLocaleDateString();
-          }
-          table.innerHTML += `
-            <tr>
-              <td>${e.title}</td>
-              <td>₹${e.amount}</td>
-              <td>${formattedDate}</td>
-              <td><button onclick="deleteExpense('${doc.id}')">Delete</button></td>
-            </tr>
-          `;
-        });
-      })
-      .catch(err => console.error("Error loading history:", err));
+  async function loadHistory(uid) {
+    try {
+      const snapshot = await db.collection("users")
+        .doc(uid)
+        .collection("expenses")
+        .orderBy("date", "desc")
+        .get();
+
+      table.innerHTML = "";
+      snapshot.forEach(doc => {
+        const e = doc.data();
+        const formattedDate = e.date && e.date.toDate ? e.date.toDate().toLocaleDateString() : "";
+        table.innerHTML += `
+          <tr>
+            <td>${e.title}</td>
+            <td>₹${e.amount}</td>
+            <td>${formattedDate}</td>
+            <td><button class="delete-btn" onclick="deleteExpense('${doc.id}')">Delete</button></td>
+          </tr>`;
+      });
+    } catch (err) {
+      alert("Error loading history: " + err.message);
+    }
   }
 
-  // 🗑 Delete Expense
-  function deleteExpense(id) {
-    const user = auth.currentUser;
-    if (!user) return;
-
-    db.collection("users")
-      .doc(user.uid)
-      .collection("expenses")
-      .doc(id)
-      .delete()
-      .then(() => loadHistory(user.uid))
-      .catch(err => console.error("Error deleting expense:", err));
+  window.deleteExpense = async function(id) {
+    try {
+      const user = auth.currentUser;
+      await db.collection("users").doc(user.uid).collection("expenses").doc(id).delete();
+      loadHistory(user.uid);
+    } catch (err) {
+      alert("Error deleting expense: " + err.message);
+    }
   }
 </script>
-
 </body>
 </html>
+

@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html>
-
 <head>
+  <meta charset="UTF-8">
   <title>Expense Tracker Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" href="favicon-32x32.png">
 
   <!-- Firebase v8 -->
   <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
@@ -10,49 +12,24 @@
   <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
 
-
-
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-  <link rel="stylesheet" href="style.css">
-  <link rel="icon" type="image/png" href="favicon-32x32.png">
-
-
-  <style>
-    .chart-section {
-      margin-top: 40px;
-      padding: 30px;
-      background: #020617;
-      border-radius: 10px;
-    }
-
-    canvas {
-      width: 100% !important;
-      height: 360px !important;
-    }
-  </style>
 </head>
-
 <body>
-
 
   <!-- SIDEBAR -->
   <div class="sidebar">
-    <div class="sidebar-logo">
-      <img src="Untitled design.png">
-    </div>
+    <div class="sidebar-logo"><img src="Untitled design.png" alt="logo"></div>
     <h2>💸 Tracker</h2>
     <a href="#personal">Personal</a>
-    <a href="#groups">Groups</a>
     <a href="#charts">Charts</a>
+    <a href="#groups">Group</a>
     <a href="history.html">📜 History</a>
     <button id="logout">Logout</button>
   </div>
 
   <div class="dashboard-container">
-
-    <h1>💸 Expense Tracker Dashboard</h1>
+    <h1 id="personal">💸 Expense Tracker Dashboard</h1>
 
     <!-- PERSONAL INCOME -->
     <div class="card">
@@ -62,11 +39,11 @@
       <p id="remainingIncome">Remaining: ₹0</p>
     </div>
 
-    <!-- ✅ SINGLE BUDGET SECTION -->
+    <!-- BUDGET -->
     <div class="budget-container">
       <h3>Set Your Monthly Budget</h3>
       <input type="number" id="budgetInput" placeholder="Enter Budget">
-      <button onclick="saveBudget()">Save Budget</button>
+      <button id="budgetSaveBtn">Save Budget</button>
     </div>
 
     <!-- SUMMARY -->
@@ -75,7 +52,6 @@
         <h4>Spending Status</h4>
         <p id="statusText" class="balanced">Balanced</p>
       </div>
-
       <div class="summary-card">
         <h4>Alert</h4>
         <p id="alertText">All good 👍</p>
@@ -92,236 +68,324 @@
 
       <table>
         <thead>
-          <tr>
-            <th>Title</th>
-            <th>Amount</th>
-            <th>Date</th>
-            <th>Action</th>
-          </tr>
+          <tr><th>Title</th><th>Amount</th><th>Date</th><th>Action</th></tr>
         </thead>
         <tbody id="expenseTable"></tbody>
       </table>
     </div>
 
     <!-- PERSONAL CHART -->
-    <div class="chart-section">
+    <div class="chart-section" id="charts">
       <h3>Personal Monthly Expenses</h3>
-      <input type="month" id="personalMonth">
-      <button id="personalMonthBtn">View Month</button>
       <canvas id="personalChart"></canvas>
     </div>
-
-    <!-- GROUP SECTION -->
-    <div class="card" id="groups">
-      <h2>Create Group</h2>
-      <input type="text" id="groupName" placeholder="Group Name">
-      <input type="number" id="groupBudget" placeholder="Group Budget">
-      <button id="createGroupBtn">Create Group</button>
-
-      <h3>Group Expenses</h3>
-      <select id="selectGroup"></select>
-      <input type="text" id="groupExpenseTitle" placeholder="Title">
-      <input type="number" id="groupExpenseAmount" placeholder="Amount">
-      <input type="date" id="groupExpenseDate">
-      <button id="addGroupExpenseBtn">Add Group Expense</button>
-
-      <table>
-        <thead>
-          <tr>
-            <th>Title</th>
-            <th>Amount</th>
-            <th>By</th>
-            <th>Date</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody id="groupExpenseTable"></tbody>
-      </table>
-
-      <div class="chart-section">
-        <h3>Group Monthly Expenses</h3>
-        <input type="month" id="groupMonth">
-        <button id="groupMonthBtn">View Month</button>
-        <canvas id="groupChart"></canvas>
-      </div>
-    </div>
-
   </div>
 
+  <!-- GROUP SECTION -->
+<div class="card" id="groups">
+  <h2>Create Group</h2>
+  <input type="text" id="groupName" placeholder="Group Name">
+  <input type="number" id="groupBudget" placeholder="Group Budget">
+  <button id="createGroupBtn">Create Group</button>
+
+  <h3>Group Expenses</h3>
+  <select id="selectGroup"></select>
+  <input type="text" id="groupExpenseTitle" placeholder="Title">
+  <input type="number" id="groupExpenseAmount" placeholder="Amount">
+  <input type="date" id="groupExpenseDate">
+  <button id="addGroupExpenseBtn">Add Group Expense</button>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Amount</th>
+        <th>By</th>
+        <th>Date</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="groupExpenseTable"></tbody>
+  </table>
+
+  <!-- GROUP CHART -->
+  <div class="chart-section">
+    <h3>Group Monthly Expenses</h3>
+    <canvas id="groupChart"></canvas>
+  </div>
+</div>
+
+
   <script>
-    
+    // Init Firebase
     firebase.initializeApp({
       apiKey: "AIzaSyAV7DKmHc4bBTkV-BAFfDJPvzrz4YNtHRM",
       authDomain: "expense-tracker-final-c2c6e.firebaseapp.com",
       projectId: "expense-tracker-final-c2c6e",
       databaseURL: "https://expense-tracker-final-c2c6e-default-rtdb.firebaseio.com"
     });
-
     const auth = firebase.auth();
     const db = firebase.firestore();
     const rtdb = firebase.database();
-    
 
-
-
+    // UI refs
     const logoutBtn = document.getElementById("logout");
-    logoutBtn.onclick = () => auth.signOut();
+    const totalIncome = document.getElementById("totalIncome");
+    const savings = document.getElementById("savings");
+    const remainingIncome = document.getElementById("remainingIncome");
+    const budgetInput = document.getElementById("budgetInput");
+    const budgetSaveBtn = document.getElementById("budgetSaveBtn");
+    const expenseTitle = document.getElementById("expenseTitle");
+    const expenseAmount = document.getElementById("expenseAmount");
+    const expenseDate = document.getElementById("expenseDate");
+    const addExpenseBtn = document.getElementById("addExpenseBtn");
+    const expenseTable = document.getElementById("expenseTable");
+    const statusText = document.getElementById("statusText");
+    const alertText = document.getElementById("alertText");
 
     let remaining = 0;
-    let personalChart, groupChart;
-    
-    auth.onAuthStateChanged(user => {
-      if (!user) window.location.href = "login.html";
-      else {
-        loadExpenses();
-        loadGroups();
-        recalcStatus();
+    let personalChart;
+
+    logoutBtn.onclick = () => auth.signOut();
+
+    auth.onAuthStateChanged(async user => {
+      if (!user) {
+        window.location.href = "login.html";
+        return;
       }
+      await loadBudget();
+      await loadExpenses();
+      recalcStatus();
     });
 
-    
     totalIncome.oninput = savings.oninput = () => {
       remaining = (+totalIncome.value || 0) - (+savings.value || 0);
       remainingIncome.innerText = `Remaining: ₹${remaining}`;
     };
 
-    
-    addExpenseBtn.onclick = () => {
+    budgetSaveBtn.onclick = () => saveBudget();
+
+    addExpenseBtn.onclick = async () => {
       if (!expenseTitle.value || !expenseAmount.value || !expenseDate.value) {
         alert("Fill all fields");
         return;
       }
-
-      db.collection("users")
-        .doc(auth.currentUser.uid)
-        .collection("expenses")
-        .add({
-          title: expenseTitle.value,
-          amount: Number(expenseAmount.value),
-          date: expenseDate.value
-        }).then(() => {
-          expenseTitle.value = "";
-          expenseAmount.value = "";
-          loadExpenses();
-          recalcStatus();
-        });
+      const user = auth.currentUser;
+      const jsDate = new Date(expenseDate.value); // ISO date input
+      await db.collection("users").doc(user.uid).collection("expenses").add({
+        title: expenseTitle.value,
+        amount: Number(expenseAmount.value),
+        date: firebase.firestore.Timestamp.fromDate(jsDate)
+      });
+      expenseTitle.value = "";
+      expenseAmount.value = "";
+      expenseDate.value = "";
+      await loadExpenses();
+      recalcStatus();
     };
 
-    
-    function loadExpenses() {
+    async function loadExpenses() {
+      const user = auth.currentUser;
       expenseTable.innerHTML = "";
-      let labels = [], data = [];
+      const labels = [];
+      const data = [];
 
-      db.collection("users")
-        .doc(auth.currentUser.uid)
+      const snapshot = await db.collection("users")
+        .doc(user.uid)
         .collection("expenses")
-        .get()
-        .then(snapshot => {
-          snapshot.forEach(doc => {
-            const e = doc.data();
-            labels.push(e.title);
-            data.push(e.amount);
-            expenseTable.innerHTML += `
+        .orderBy("date", "desc")
+        .get();
+
+      snapshot.forEach(doc => {
+        const e = doc.data();
+        const formatted = e.date && e.date.toDate ? e.date.toDate().toLocaleDateString() : "";
+        labels.push(e.title);
+        data.push(Number(e.amount) || 0);
+        expenseTable.innerHTML += `
           <tr>
             <td>${e.title}</td>
-            <td>${e.amount}</td>
-            <td>${e.date}</td>
-            <td><button onclick="deleteExpense('${doc.id}')">Delete</button></td>
+            <td>₹${e.amount}</td>
+            <td>${formatted}</td>
+            <td><button class="delete-btn" onclick="deleteExpense('${doc.id}')">Delete</button></td>
           </tr>`;
-          });
-          drawBar("personalChart", labels, data, true);
-        });
+      });
+      drawBar("personalChart", labels, data);
     }
 
-    function deleteExpense(id) {
-      db.collection("users")
-        .doc(auth.currentUser.uid)
-        .collection("expenses")
-        .doc(id)
-        .delete()
-        .then(loadExpenses);
+    window.deleteExpense = async function(id) {
+      const user = auth.currentUser;
+      await db.collection("users").doc(user.uid).collection("expenses").doc(id).delete();
+      await loadExpenses();
+      recalcStatus();
     }
 
-    
-    function saveBudget() {
+    async function saveBudget() {
       const val = Number(budgetInput.value);
       if (!val) return alert("Enter valid budget");
-
-      rtdb.ref(`users/${auth.currentUser.uid}/budget`)
-        .set({ amount: val })
-        .then(() => {
-          alert("Budget saved ✅");
-          recalcStatus();
-        });
+      const user = auth.currentUser;
+      await rtdb.ref(`users/${user.uid}/budget`).set({ amount: val });
+      alert("Budget saved ✅");
+      recalcStatus();
     }
 
-    
-    function recalcStatus() {
+    async function loadBudget() {
+      const user = auth.currentUser;
+      const snap = await rtdb.ref(`users/${user.uid}/budget`).once("value");
+      if (snap.exists()) {
+        budgetInput.value = Number(snap.val().amount) || "";
+      }
+    }
+
+    async function recalcStatus() {
+      const user = auth.currentUser;
       let total = 0;
       let budget = 0;
 
-      
-      rtdb.ref(`users/${auth.currentUser.uid}/budget`)
-        .once("value")
-        .then(snap => {
-          if (snap.exists()) {
-            budget = Number(snap.val().amount);
-          }
+      const budgetSnap = await rtdb.ref(`users/${user.uid}/budget`).once("value");
+      if (budgetSnap.exists()) budget = Number(budgetSnap.val().amount) || 0;
 
-          
-          return db.collection("users")
-            .doc(auth.currentUser.uid)
-            .collection("expenses")
-            .get();
-        })
-        .then(snapshot => {
-          snapshot.forEach(doc => {
-            total += Number(doc.data().amount || 0);
-          });
+      const expSnap = await db.collection("users").doc(user.uid).collection("expenses").get();
+      expSnap.forEach(doc => total += Number(doc.data().amount || 0));
 
-          updateStatus(total, budget);
-        });
+      updateStatus(total, budget);
     }
-
 
     function updateStatus(spent, budget) {
       if (!budget) {
         statusText.innerText = "No Budget Set";
+        statusText.className = "overspend";
         alertText.innerText = "Set your budget first";
         return;
       }
-
       const percent = (spent / budget) * 100;
-
       if (percent < 70) {
         statusText.innerText = "Balanced";
+        statusText.className = "balanced";
         alertText.innerText = "All good 👍";
       } else if (percent < 90) {
         statusText.innerText = "Caution";
+        statusText.className = "caution";
         alertText.innerText = "⚠️ Nearing budget limit";
       } else {
         statusText.innerText = "Overspending";
+        statusText.className = "overspend";
         alertText.innerText = "🚨 Budget exceeded!";
       }
     }
 
-    
-    function drawBar(id, labels, data, personal) {
-      const ctx = document.getElementById(id);
-      if (personal && personalChart) personalChart.destroy();
-
+    function drawBar(id, labels, data) {
+      const ctx = document.getElementById(id).getContext("2d");
+      if (personalChart) personalChart.destroy();
       personalChart = new Chart(ctx, {
         type: "bar",
         data: {
           labels,
-          datasets: [{ data, backgroundColor: "#22c55e" }]
+          datasets: [{ label: "Amount", data, backgroundColor: "#22c55e" }]
+        },
+        options: {
+          responsive: true,
+          scales: { y: { beginAtZero: true } }
         }
       });
     }
 
+    // Create group
+document.getElementById("createGroupBtn").onclick = async () => {
+  const name = document.getElementById("groupName").value;
+  const budget = Number(document.getElementById("groupBudget").value);
+  if (!name || !budget) return alert("Fill group name and budget");
+
+  const user = auth.currentUser;
+  await db.collection("users").doc(user.uid).collection("groups").add({
+    name,
+    budget
+  });
+  alert("Group created ✅");
+  loadGroups();
+};
+
+// Load groups into dropdown
+async function loadGroups() {
+  const user = auth.currentUser;
+  const select = document.getElementById("selectGroup");
+  select.innerHTML = "";
+  const snapshot = await db.collection("users").doc(user.uid).collection("groups").get();
+  snapshot.forEach(doc => {
+    const g = doc.data();
+    select.innerHTML += `<option value="${doc.id}">${g.name}</option>`;
+  });
+}
+
+// Add group expense
+document.getElementById("addGroupExpenseBtn").onclick = async () => {
+  const groupId = document.getElementById("selectGroup").value;
+  const title = document.getElementById("groupExpenseTitle").value;
+  const amount = Number(document.getElementById("groupExpenseAmount").value);
+  const date = document.getElementById("groupExpenseDate").value;
+  if (!groupId || !title || !amount || !date) return alert("Fill all fields");
+
+  const user = auth.currentUser;
+  await db.collection("users").doc(user.uid)
+    .collection("groups").doc(groupId)
+    .collection("expenses").add({
+      title, amount, date, by: user.email
+    });
+  alert("Group expense added ✅");
+  loadGroupExpenses(groupId);
+};
+
+// Load group expenses
+async function loadGroupExpenses(groupId) {
+  const user = auth.currentUser;
+  const table = document.getElementById("groupExpenseTable");
+  table.innerHTML = "";
+  const labels = [], data = [];
+
+  const snapshot = await db.collection("users").doc(user.uid)
+    .collection("groups").doc(groupId)
+    .collection("expenses").get();
+
+  snapshot.forEach(doc => {
+    const e = doc.data();
+    labels.push(e.title);
+    data.push(Number(e.amount));
+    table.innerHTML += `
+      <tr>
+        <td>${e.title}</td>
+        <td>₹${e.amount}</td>
+        <td>${e.by}</td>
+        <td>${e.date}</td>
+        <td><button onclick="deleteGroupExpense('${groupId}','${doc.id}')">Delete</button></td>
+      </tr>`;
+  });
+
+  drawGroupChart(labels, data);
+}
+
+// Delete group expense
+async function deleteGroupExpense(groupId, expenseId) {
+  const user = auth.currentUser;
+  await db.collection("users").doc(user.uid)
+    .collection("groups").doc(groupId)
+    .collection("expenses").doc(expenseId).delete();
+  loadGroupExpenses(groupId);
+}
+
+// Draw group chart
+let groupChart;
+function drawGroupChart(labels, data) {
+  const ctx = document.getElementById("groupChart").getContext("2d");
+  if (groupChart) groupChart.destroy();
+  groupChart = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [{ label: "Group Expenses", data, backgroundColor: "#3b82f6" }]
+    },
+    options: { responsive: true, scales: { y: { beginAtZero: true } } }
+  });
+}
 
   </script>
-
 </body>
-
 </html>
