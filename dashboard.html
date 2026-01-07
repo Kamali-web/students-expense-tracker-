@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html>
+
 <head>
   <meta charset="UTF-8">
   <title>Expense Tracker Dashboard</title>
@@ -15,20 +16,39 @@
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
+
 <body>
 
-  <!-- SIDEBAR -->
-   <div class="dashboard">
-  <div class="sidebar">
-    <div class="sidebar-logo"><img src="Untitled design.png" alt="logo"></div>
-    <h2>💸 Tracker</h2>
-    <a href="#personal">Personal</a>
-    <a href="#charts">Charts</a>
-    <a href="#groups">Group</a>
-    <a href="history.html">📜 History</a>
-    <button id="logout">Logout</button>
+  <div class="dashboard">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <img src="Untitled design.png" alt="logo">
+      </div>
+      <h2>💸 Tracker</h2>
+
+      <a href="#personal">Personal</a>
+      <a href="#charts">Charts</a>
+      <a href="#groups">Group</a>
+      <a href="history.html">📜 History</a>
+
+      <button id="logout">Logout</button>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="dashboard-content">
+
+      <!-- Hamburger Menu for Mobile -->
+      <div class="mobile-menu" onclick="toggleSidebar()">☰</div>
+
+      <!-- Your dashboard content here -->
+      <h2>💸 Expense Tracker Dashboard</h2>
+      ...
+    </div>
+
   </div>
-  </div>
+
 
   <div class="dashboard-container">
     <h1 id="personal">💸 Expense Tracker Dashboard</h1>
@@ -70,7 +90,12 @@
 
       <table>
         <thead>
-          <tr><th>Title</th><th>Amount</th><th>Date</th><th>Action</th></tr>
+          <tr>
+            <th>Title</th>
+            <th>Amount</th>
+            <th>Date</th>
+            <th>Action</th>
+          </tr>
         </thead>
         <tbody id="expenseTable"></tbody>
       </table>
@@ -84,38 +109,38 @@
   </div>
 
   <!-- GROUP SECTION -->
-<div class="card" id="groups">
-  <h2>Create Group</h2>
-  <input type="text" id="groupName" placeholder="Group Name">
-  <input type="number" id="groupBudget" placeholder="Group Budget">
-  <button id="createGroupBtn">Create Group</button>
+  <div class="card" id="groups">
+    <h2>Create Group</h2>
+    <input type="text" id="groupName" placeholder="Group Name">
+    <input type="number" id="groupBudget" placeholder="Group Budget">
+    <button id="createGroupBtn">Create Group</button>
 
-  <h3>Group Expenses</h3>
-  <select id="selectGroup"></select>
-  <input type="text" id="groupExpenseTitle" placeholder="Title">
-  <input type="number" id="groupExpenseAmount" placeholder="Amount">
-  <input type="date" id="groupExpenseDate">
-  <button id="addGroupExpenseBtn">Add Group Expense</button>
+    <h3>Group Expenses</h3>
+    <select id="selectGroup"></select>
+    <input type="text" id="groupExpenseTitle" placeholder="Title">
+    <input type="number" id="groupExpenseAmount" placeholder="Amount">
+    <input type="date" id="groupExpenseDate">
+    <button id="addGroupExpenseBtn">Add Group Expense</button>
 
-  <table>
-    <thead>
-      <tr>
-        <th>Title</th>
-        <th>Amount</th>
-        <th>By</th>
-        <th>Date</th>
-        <th>Action</th>
-      </tr>
-    </thead>
-    <tbody id="groupExpenseTable"></tbody>
-  </table>
+    <table>
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Amount</th>
+          <th>By</th>
+          <th>Date</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="groupExpenseTable"></tbody>
+    </table>
 
-  <!-- GROUP CHART -->
-  <div class="chart-section">
-    <h3>Group Monthly Expenses</h3>
-    <canvas id="groupChart"></canvas>
+    <!-- GROUP CHART -->
+    <div class="chart-section">
+      <h3>Group Monthly Expenses</h3>
+      <canvas id="groupChart"></canvas>
+    </div>
   </div>
-</div>
 
 
   <script>
@@ -214,7 +239,7 @@
       drawBar("personalChart", labels, data);
     }
 
-    window.deleteExpense = async function(id) {
+    window.deleteExpense = async function (id) {
       const user = auth.currentUser;
       await db.collection("users").doc(user.uid).collection("expenses").doc(id).delete();
       await loadExpenses();
@@ -292,102 +317,112 @@
     }
 
     // Create group
-document.getElementById("createGroupBtn").onclick = async () => {
-  const name = document.getElementById("groupName").value;
-  const budget = Number(document.getElementById("groupBudget").value);
-  if (!name || !budget) return alert("Fill group name and budget");
+    document.getElementById("createGroupBtn").onclick = async () => {
+      const name = document.getElementById("groupName").value;
+      const budget = Number(document.getElementById("groupBudget").value);
+      if (!name || !budget) return alert("Fill group name and budget");
 
-  const user = auth.currentUser;
-  await db.collection("users").doc(user.uid).collection("groups").add({
-    name,
-    budget
-  });
-  alert("Group created ✅");
-  loadGroups();
-};
+      const user = auth.currentUser;
+      await db.collection("users").doc(user.uid).collection("groups").add({ name, budget })
+        .catch(err => alert("Error creating group: " + err.message));
+      alert("Group created ✅");
+      loadGroups();
+    };
 
-// Load groups into dropdown
-async function loadGroups() {
-  const user = auth.currentUser;
-  const select = document.getElementById("selectGroup");
-  select.innerHTML = "";
-  const snapshot = await db.collection("users").doc(user.uid).collection("groups").get();
-  snapshot.forEach(doc => {
-    const g = doc.data();
-    select.innerHTML += `<option value="${doc.id}">${g.name}</option>`;
-  });
-}
+    // Load groups
+    async function loadGroups() {
+      const user = auth.currentUser;
+      const select = document.getElementById("selectGroup");
+      select.innerHTML = "";
+      const snapshot = await db.collection("users").doc(user.uid).collection("groups").get();
+      snapshot.forEach(doc => {
+        const g = doc.data();
+        select.innerHTML += `<option value="${doc.id}">${g.name}</option>`;
+      });
+    }
 
-// Add group expense
-document.getElementById("addGroupExpenseBtn").onclick = async () => {
-  const groupId = document.getElementById("selectGroup").value;
-  const title = document.getElementById("groupExpenseTitle").value;
-  const amount = Number(document.getElementById("groupExpenseAmount").value);
-  const date = document.getElementById("groupExpenseDate").value;
-  if (!groupId || !title || !amount || !date) return alert("Fill all fields");
 
-  const user = auth.currentUser;
-  await db.collection("users").doc(user.uid)
-    .collection("groups").doc(groupId)
-    .collection("expenses").add({
-      title, amount, date, by: user.email
-    });
-  alert("Group expense added ✅");
-  loadGroupExpenses(groupId);
-};
 
-// Load group expenses
-async function loadGroupExpenses(groupId) {
-  const user = auth.currentUser;
-  const table = document.getElementById("groupExpenseTable");
-  table.innerHTML = "";
-  const labels = [], data = [];
+    // Add group expense
+    document.getElementById("addGroupExpenseBtn").onclick = async () => {
+      const groupId = document.getElementById("selectGroup").value;
+      const title = document.getElementById("groupExpenseTitle").value;
+      const amount = Number(document.getElementById("groupExpenseAmount").value);
+      const date = document.getElementById("groupExpenseDate").value;
 
-  const snapshot = await db.collection("users").doc(user.uid)
-    .collection("groups").doc(groupId)
-    .collection("expenses").get();
+      if (!groupId) return alert("Please select a group first");
+      if (!title || !amount || !date) return alert("Fill all fields");
 
-  snapshot.forEach(doc => {
-    const e = doc.data();
-    labels.push(e.title);
-    data.push(Number(e.amount));
-    table.innerHTML += `
-      <tr>
-        <td>${e.title}</td>
-        <td>₹${e.amount}</td>
-        <td>${e.by}</td>
-        <td>${e.date}</td>
-        <td><button onclick="deleteGroupExpense('${groupId}','${doc.id}')">Delete</button></td>
-      </tr>`;
-  });
+      const user = auth.currentUser;
+      await db.collection("users").doc(user.uid)
+        .collection("groups").doc(groupId)
+        .collection("expenses").add({
+          title,
+          amount,
+          date: firebase.firestore.Timestamp.fromDate(new Date(date)),
+          by: user.email
+        })
+        .catch(err => alert("Error adding expense: " + err.message));
 
-  drawGroupChart(labels, data);
-}
+      alert("Group expense added ✅");
+      loadGroupExpenses(groupId);
+    };
 
-// Delete group expense
-async function deleteGroupExpense(groupId, expenseId) {
-  const user = auth.currentUser;
-  await db.collection("users").doc(user.uid)
-    .collection("groups").doc(groupId)
-    .collection("expenses").doc(expenseId).delete();
-  loadGroupExpenses(groupId);
-}
 
-// Draw group chart
-let groupChart;
-function drawGroupChart(labels, data) {
-  const ctx = document.getElementById("groupChart").getContext("2d");
-  if (groupChart) groupChart.destroy();
-  groupChart = new Chart(ctx, {
-    type: "bar",
-    data: {
-      labels,
-      datasets: [{ label: "Group Expenses", data, backgroundColor: "#3b82f6" }]
-    },
-    options: { responsive: true, scales: { y: { beginAtZero: true } } }
-  });
-}
+    // Load group expenses
+    async function loadGroupExpenses(groupId) {
+      const user = auth.currentUser;
+      const table = document.getElementById("groupExpenseTable");
+      table.innerHTML = "";
+      const labels = [], data = [];
+
+      const snapshot = await db.collection("users").doc(user.uid)
+        .collection("groups").doc(groupId)
+        .collection("expenses").get();
+
+      snapshot.forEach(doc => {
+        const e = doc.data();
+        labels.push(e.title);
+        data.push(Number(e.amount));
+        const formattedDate = e.date && e.date.toDate ? e.date.toDate().toLocaleDateString() : e.date;
+        table.innerHTML += ` <tr> <td>${e.title}</td> <td>₹${e.amount}</td> <td>${e.by}</td> <td>${formattedDate}</td> <td><button onclick="deleteGroupExpense('${groupId}','${doc.id}')">Delete</button></td> </tr>`;
+      });
+
+      drawGroupChart(labels, data);
+    }
+
+
+    // Delete group expense
+    async function deleteGroupExpense(groupId, expenseId) {
+      const user = auth.currentUser;
+      await db.collection("users").doc(user.uid)
+        .collection("groups").doc(groupId)
+        .collection("expenses").doc(expenseId).delete()
+        .catch(err => alert("Error deleting expense: " + err.message));
+      loadGroupExpenses(groupId);
+    }
+
+    // Draw group chart
+    let groupChart;
+    function drawGroupChart(labels, data) {
+      const ctx = document.getElementById("groupChart").getContext("2d");
+      if (groupChart) groupChart.destroy();
+      groupChart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{ label: "Group Expenses", data, backgroundColor: "#3b82f6" }]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+      });
+    }
+
+    function toggleSidebar() {
+      document.getElementById("sidebar").classList.toggle("active");
+    }
+
 
   </script>
 </body>
+
 </html>
